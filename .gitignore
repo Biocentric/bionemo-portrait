@@ -1,0 +1,51 @@
+# Nextflow
+.nextflow*
+work/
+results/
+results_*/
+report_*.html
+timeline_*.html
+trace_*.txt
+dag_*.html
+.nf-test/
+.nf-test.log
+
+# Singularity / Apptainer images and caches
+*.sif
+*.img
+singularity/
+apptainer/
+containers/*.sif
+
+# Model weights & large reference assets (never commit personal or bulk data)
+models/
+assets/models/
+*.pt
+*.pth
+*.safetensors
+*.npz
+*.ckpt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Personal genomic data — must never be committed
+*.vcf
+*.vcf.gz
+*.vcf.gz.tbi
+*.cram
+*.bam
+*.fa
+*.fasta
+*.fa.fai

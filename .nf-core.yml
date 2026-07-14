@@ -1,0 +1,15 @@
+repository_type: pipeline
+nf_core_version: "3.1.0"
+lint:
+  # This is a companion pipeline that deliberately departs from a few nf-core
+  # defaults (custom GPU containers built from Apptainer .def files, a bespoke
+  # HTML report). The exceptions below are intentional and documented.
+  files_exist: false
+  actions_ci: false
+  actions_awstest: false
+  actions_awsfulltest: false
+  nextflow_config: false
+  files_unchanged: false
+  multiqc_config: false
+  readme:
+    - nextflow_badge

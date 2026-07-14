@@ -1,0 +1,33 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.0-cudnn-devel-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# Boltz-2 (co-fold + binding affinity) for bionemo-portrait — Stage 4.
+# Open MIT weights, PyTorch. ~11 GB structure / ~8 GB affinity on sm_120 in
+# bf16 + cuEquivariance kernels. Its affinity head is what makes quantitative
+# PGx rationales possible without the 48 GB NIM.
+# ---------------------------------------------------------------------------
+
+%labels
+    org.biocentric.tool   boltz2
+    org.biocentric.model  boltz-open-MIT
+    org.biocentric.arch   sm_120
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip python3-dev git build-essential && \
+        rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/bin/python3 /usr/local/bin/python
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+    python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+    # Boltz-2 open weights + affinity; cuEquivariance for Blackwell speedups.
+    python -m pip install --no-cache-dir boltz pandas numpy
+    python -m pip install --no-cache-dir cuequivariance-torch cuequivariance-ops-torch-cu12 || true
+
+%environment
+    export PYTHONNOUSERSITE=1
+
+%runscript
+    exec "$@"

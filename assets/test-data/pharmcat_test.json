@@ -1,0 +1,28 @@
+{
+    "title": "PharmCAT-style test report (synthetic)",
+    "genes": {
+        "CYP2C19": {
+            "diplotype": "*1/*2",
+            "phenotype": "Intermediate Metabolizer",
+            "activityScore": 1.0,
+            "drugs": ["clopidogrel", "voriconazole"],
+            "sequence": "MDPVVVLVLCLSCLLLLSLWRQSSGRGKLPPGPTPLPVIGNILQIDIKDVSKSLTNLSKIYGPVFTLYFGLERMVVLHGYEVVKEALIDLGEEFSGRGHFPLAERANRGFGIVFSNGKRWKEIRRFSLMTLRNFGMGKRSIEDRVQEEARCLVEELRKTKASPCDPTFILGCAPCNVICSIIFHKRFDYKDQQFLNLMEKLNENIRIVSTPWIQICNNFPTIIDYFPGTHNKLLKNLAFMESDILEKVKEHQESMDINNPRDFIDCFLIKMEKEKQNQQSEFTIENLVITAADLLGAGTETTSTTLRYALLLLLKHPEVTAKVQEEIERVIGRNRSPCMQDRSHMPYTDAVVHEVQRYIDLLPTSLPHAVTCDIKFRNYLIPKGTTILISLTSVLHDNKEFPNPEMFDPHHFLDEGGNFKKSKYFMPFSAGKRICVGEGLARMELFLFLTSILQNFNLKSLVDPKNLDTTPVVNGFASVPPFYQLCFIPV"
+        },
+        "CYP2D6": {
+            "diplotype": "*1/*4",
+            "phenotype": "Intermediate Metabolizer",
+            "activityScore": 1.0,
+            "drugs": ["codeine", "tamoxifen"]
+        },
+        "DPYD": {
+            "diplotype": "*1/c.1905+1G>A",
+            "phenotype": "Intermediate Metabolizer",
+            "drugs": ["fluorouracil", "capecitabine"]
+        }
+    },
+    "ligands": {
+        "clopidogrel": "CCOC(=O)C(c1ccccc1Cl)N2CCc3c(C2)cccc3",
+        "codeine": "CN1CCC23C4Oc5c2c(CC1C3C=CC4O)ccc5OC",
+        "fluorouracil": "C1=C(NC(=O)NC1=O)F"
+    }
+}

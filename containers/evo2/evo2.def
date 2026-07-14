@@ -1,0 +1,49 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.0-cudnn-devel-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# Evo 2 7B (bf16) — direct open-weights VEP engine for bionemo-portrait.
+# Built for CONSUMER Blackwell sm_120 (RTX 5070 Ti), NOT datacenter sm_100.
+# Rules baked in (plan 01-hardware-reality.md):
+#   * CUDA 12.8 base                         (sm_120 first appears in 12.8)
+#   * PyTorch from the cu128 wheel index      (never default cu126)
+#   * FlashAttention built with ARCH_LIST=12.0 (FA2 works on sm_120; FA4 does not)
+# Apptainer/Singularity is the runtime: `singularity exec --nv evo2.sif ...`.
+# Docker is only the BOOTSTRAP source (CUDA base images ship as Docker) — there
+# is no Singularity-native CUDA base, so this is the "no other option" case.
+# ---------------------------------------------------------------------------
+
+%labels
+    org.biocentric.tool        evo2
+    org.biocentric.model       evo2_7b_base
+    org.biocentric.arch        sm_120
+    org.biocentric.cuda        12.8
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip python3-dev git ninja-build build-essential \
+        libz-dev libbz2-dev liblzma-dev && \
+        rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/bin/python3 /usr/local/bin/python
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+
+    # PyTorch for sm_120 — the cu128 index is mandatory (Rule 2).
+    python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+
+    # FlashAttention built for sm_120 (Rule 4). FA2 only.
+    export TORCH_CUDA_ARCH_LIST=12.0
+    python -m pip install --no-cache-dir flash-attn --no-build-isolation
+
+    # Evo 2 (Vortex / StripedHyena2) + the pipeline's IO deps.
+    python -m pip install --no-cache-dir evo2 pysam pandas numpy
+
+%environment
+    export TORCH_CUDA_ARCH_LIST=12.0
+    export PYTHONNOUSERSITE=1
+    # Cache HF/model downloads under a bind-mounted, private location at run time:
+    #   --env HF_HOME=/models/hf  (weights never leave the box)
+
+%runscript
+    exec python "$@"

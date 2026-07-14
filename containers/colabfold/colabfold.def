@@ -1,0 +1,37 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.0-cudnn-devel-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# localColabFold (AlphaFold2-grade folding) for bionemo-portrait — Stage 3.
+# JAX on CUDA 12.8 for sm_120. ~16 GB → ~1400 aa; unified-memory offload
+# (TF_FORCE_UNIFIED_MEMORY=1) into host RAM stretches single chains further,
+# slowly. WT fetched from the AlphaFold DB — only the mutant is folded.
+# ---------------------------------------------------------------------------
+
+%labels
+    org.biocentric.tool   colabfold
+    org.biocentric.model  localcolabfold
+    org.biocentric.arch   sm_120
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip python3-dev git wget build-essential && \
+        rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/bin/python3 /usr/local/bin/python
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+    # JAX with CUDA 12 wheels (cu12 local build covers sm_120 via CUDA 12.8).
+    python -m pip install --no-cache-dir \
+        "jax[cuda12]" -f https://storage.googleapis.com/jax-releases/jax_cuda_releases.html
+    # ColabFold + AlphaFold deps.
+    python -m pip install --no-cache-dir \
+        "colabfold[alphafold]" pandas numpy requests
+
+%environment
+    export PYTHONNOUSERSITE=1
+    export TF_FORCE_UNIFIED_MEMORY=1
+    export XLA_PYTHON_CLIENT_MEM_FRACTION=4.0
+
+%runscript
+    exec "$@"

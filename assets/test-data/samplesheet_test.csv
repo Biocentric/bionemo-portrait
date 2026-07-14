@@ -1,0 +1,2 @@
+sample,vcf,pharmcat
+TESTGENOME,assets/test-data/tiny.vcf,assets/test-data/pharmcat_test.json

@@ -1,0 +1,2 @@
+# Placeholder for optional pipeline inputs (pharmcat, structure, pgx).
+# Referenced as file("${projectDir}/assets/NO_FILE"); matched by NAME, not content.

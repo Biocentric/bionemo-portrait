@@ -1,0 +1,38 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.0-cudnn-devel-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# DiffDock (blind-pose docking) for bionemo-portrait — Stage 5 (optional).
+# < 10 GB per complex on sm_120. CRITICAL: DiffDock's pinned env (torch 2.0/2.1,
+# cu117/118) will NOT run on sm_120 — it MUST be rebuilt on torch>=2.7 + cu128
+# with torch-geometric / e3nn compiled against it (plan 02 §3).
+# ---------------------------------------------------------------------------
+
+%labels
+    org.biocentric.tool   diffdock
+    org.biocentric.model  DiffDock-sm120
+    org.biocentric.arch   sm_120
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip python3-dev git build-essential && \
+        rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/bin/python3 /usr/local/bin/python
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+    # torch>=2.7 cu128 — the whole point (do NOT use DiffDock's cu117/118 pins).
+    python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+    # PyG + e3nn built against this torch.
+    python -m pip install --no-cache-dir torch_geometric
+    python -m pip install --no-cache-dir e3nn "rdkit-pypi" biopython pandas numpy
+    # DiffDock itself (clone at build; weights fetched at first run).
+    cd /opt && git clone https://github.com/gcorso/DiffDock.git && \
+        cd DiffDock && python -m pip install --no-cache-dir -r requirements.txt || true
+
+%environment
+    export PYTHONNOUSERSITE=1
+    export DIFFDOCK_HOME=/opt/DiffDock
+
+%runscript
+    exec "$@"

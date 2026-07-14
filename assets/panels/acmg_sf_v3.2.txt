@@ -1,0 +1,33 @@
+# ACMG SF v3.2 secondary-findings genes (subset — extend as needed).
+# One gene symbol per line; '#' comments and blank lines ignored.
+APOB
+BRCA1
+BRCA2
+CACNA1S
+COL3A1
+DSP
+FBN1
+KCNH2
+KCNQ1
+LDLR
+LMNA
+MLH1
+MSH2
+MSH6
+MYH7
+MYBPC3
+PALB2
+PCSK9
+PMS2
+PTEN
+RYR1
+RYR2
+SCN5A
+SDHB
+SDHD
+STK11
+TMEM127
+TNNT2
+TP53
+TTN
+VHL

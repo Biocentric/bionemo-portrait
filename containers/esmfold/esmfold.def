@@ -1,0 +1,35 @@
+Bootstrap: docker
+From: nvidia/cuda:12.8.0-cudnn-devel-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# ESMFold (single-sequence structure) for bionemo-portrait — Stage 2.
+# ~6 GB fp16 stem on sm_120; set_chunk_size(64) keeps >~400 aa within 16 GB.
+# HuggingFace transformers EsmForProteinFolding + fair-esm weights.
+# ---------------------------------------------------------------------------
+
+%labels
+    org.biocentric.tool   esmfold
+    org.biocentric.model  facebook/esmfold_v1
+    org.biocentric.arch   sm_120
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip python3-dev git build-essential && \
+        rm -rf /var/lib/apt/lists/*
+    ln -sf /usr/bin/python3 /usr/local/bin/python
+
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+    python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+    # ESMFold via transformers; pin a transformers with EsmForProteinFolding.
+    python -m pip install --no-cache-dir \
+        "transformers>=4.44" accelerate "fair-esm[esmfold]" \
+        biopython pandas numpy requests
+    # openfold kernels used by ESMFold's structure module (optional but faster):
+    python -m pip install --no-cache-dir 'dllogger @ git+https://github.com/NVIDIA/dllogger.git' || true
+
+%environment
+    export PYTHONNOUSERSITE=1
+
+%runscript
+    exec python "$@"

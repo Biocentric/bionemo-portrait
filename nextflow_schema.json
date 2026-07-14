@@ -1,0 +1,147 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/Biocentric/bionemo-portrait/main/nextflow_schema.json",
+    "title": "Biocentric/bionemo-portrait pipeline parameters",
+    "description": "AI molecular-mechanism layer for GenomePortrait on a single RTX 5070 Ti (16 GB)",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "required": ["input", "fasta", "outdir"],
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "schema": "assets/schema_input.json",
+                    "description": "Samplesheet CSV (one personal genome per row).",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "pattern": "^\\S+\\.(fa|fasta)(\\.gz)?$",
+                    "description": "GRCh38 reference FASTA (reuse GenomePortrait's cached copy).",
+                    "fa_icon": "fas fa-dna"
+                },
+                "fai": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Optional .fai index; built with samtools faidx if absent."
+                },
+                "gp_results": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Optional GenomePortrait results/ directory for input auto-discovery."
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Output directory.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "run_norm": {
+                    "type": "boolean",
+                    "description": "Re-run bcftools norm (GenomePortrait already normalises)."
+                }
+            }
+        },
+        "stage_toggles": {
+            "title": "Stage toggles",
+            "type": "object",
+            "fa_icon": "fas fa-toggle-on",
+            "description": "The sequential single-GPU schedule. v1 core = Evo 2 (A) + ESMFold (B).",
+            "properties": {
+                "run_evo2":      { "type": "boolean", "default": true,  "description": "Stage 1 — Evo 2 7B variant-effect prediction (centerpiece)." },
+                "run_structure": { "type": "boolean", "default": true,  "description": "Stage 2 — ESMFold missense WT-vs-mutant folding." },
+                "run_colabfold": { "type": "boolean", "default": false, "description": "Stage 3 — ColabFold escalation for the flagged subset." },
+                "run_pgx":       { "type": "boolean", "default": false, "description": "Stage 4 — Boltz-2 co-fold + binding affinity for PGx." },
+                "run_diffdock":  { "type": "boolean", "default": false, "description": "Stage 5 — DiffDock blind-pose cross-check." },
+                "run_report":    { "type": "boolean", "default": true,  "description": "Stage 6 — assemble the AI-Mechanism HTML supplement." },
+                "mock":          { "type": "boolean", "default": false, "description": "Run model stages in mock mode (no GPU) for CI / smoke testing." }
+            }
+        },
+        "evo2_options": {
+            "title": "Evo 2 (Stage 1)",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "properties": {
+                "evo2_model":  { "type": "string", "default": "evo2_7b_base", "description": "Only evo2_7b_base (bf16, ~13.8 GB) fits 16 GB.", "enum": ["evo2_7b_base", "evo2_7b", "evo2_1b_base"] },
+                "window_bp":   { "type": "integer", "default": 4096, "minimum": 128, "description": "±window (bp) around each variant. ±4 kb ≈ 8k tokens." },
+                "evo2_batch":  { "type": "integer", "default": 1, "description": "Sequences per forward pass (keep 1 on 16 GB)." },
+                "n_background":{ "type": "integer", "default": 2000, "description": "# common variants for the per-genome neutral null." }
+            }
+        },
+        "structure_options": {
+            "title": "Structure (Stage 2/3)",
+            "type": "object",
+            "fa_icon": "fas fa-cubes",
+            "properties": {
+                "esmfold_chunk":          { "type": "integer", "default": 64, "description": "ESMFold trunk chunk size (lowers VRAM for long chains)." },
+                "esmfold_cpu_offload":    { "type": "boolean", "default": false, "description": "Spill the stem to host RAM for long chains (slow)." },
+                "max_protein_len":        { "type": "integer", "default": 1400, "description": "Hard length ceiling for on-GPU folding." },
+                "fetch_wt_from_afdb":     { "type": "boolean", "default": true, "description": "Fetch WT from AlphaFold DB instead of re-folding." },
+                "colabfold_escalate_top": { "type": "integer", "default": 25, "description": "# highest-impact missense to escalate to ColabFold." }
+            }
+        },
+        "pgx_options": {
+            "title": "PGx (Stage 4/5)",
+            "type": "object",
+            "fa_icon": "fas fa-pills",
+            "properties": {
+                "pharmcat":       { "type": "string", "format": "file-path", "description": "Global PharmCAT report if not per-sample in the samplesheet." },
+                "ligand_library": { "type": "string", "format": "file-path", "description": "TSV of drug SMILES for Boltz-2 / DiffDock." },
+                "diffdock_batch": { "type": "integer", "default": 8, "description": "DiffDock --batch_size (controls VRAM)." }
+            }
+        },
+        "prioritisation_options": {
+            "title": "Prioritisation gate",
+            "type": "object",
+            "fa_icon": "fas fa-filter",
+            "properties": {
+                "max_variants":     { "type": "integer", "default": 20000, "description": "Hard cap on variants fed to Evo 2." },
+                "gnomad_af_rare":   { "type": "number", "default": 0.001, "description": "'Rare functional' threshold (< 0.1 %)." },
+                "gnomad_af_common": { "type": "number", "default": 0.05, "description": "'Neutral background' threshold (> 5 %)." }
+            }
+        },
+        "container_model_options": {
+            "title": "Containers & models",
+            "type": "object",
+            "fa_icon": "fas fa-box",
+            "properties": {
+                "sif_dir":     { "type": "string", "description": "Directory holding the built GPU *.sif images (see containers/build.sh)." },
+                "model_dir":   { "type": "string", "description": "Local directory holding staged model weights (private)." },
+                "clinvar_vcf": { "type": "string", "format": "file-path", "description": "ClinVar VCF (selection + calibration)." },
+                "afdb_dir":    { "type": "string", "format": "directory-path", "description": "Local AlphaFold DB mirror (optional)." }
+            }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-cog",
+            "properties": {
+                "help":             { "type": "boolean", "hidden": true },
+                "version":          { "type": "boolean", "hidden": true },
+                "validate_params":  { "type": "boolean", "default": true, "hidden": true },
+                "publish_dir_mode": { "type": "string", "default": "copy", "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"], "hidden": true },
+                "monochrome_logs":  { "type": "boolean", "hidden": true },
+                "trace_report_suffix": { "type": "string", "hidden": true },
+                "config_profile_name": { "type": "string", "hidden": true },
+                "config_profile_description": { "type": "string", "hidden": true }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/input_output_options" },
+        { "$ref": "#/$defs/stage_toggles" },
+        { "$ref": "#/$defs/evo2_options" },
+        { "$ref": "#/$defs/structure_options" },
+        { "$ref": "#/$defs/pgx_options" },
+        { "$ref": "#/$defs/prioritisation_options" },
+        { "$ref": "#/$defs/container_model_options" },
+        { "$ref": "#/$defs/generic_options" }
+    ]
+}

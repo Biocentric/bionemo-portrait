@@ -106,6 +106,8 @@ def main():
                 d, s = line.rstrip("\n").split("\t")[:2]
                 ligands.setdefault(d, s)
 
+    root = "pgx"
+    os.makedirs(root, exist_ok=True)
     rows = []
     for gene, ginfo in genes.items():
         diplotype = ginfo.get("diplotype", ".")
@@ -118,7 +120,7 @@ def main():
                 rows.append(dict(gene=gene, drug=drug, diplotype=diplotype,
                                  phenotype=phenotype, note="no_ligand_smiles"))
                 continue
-            outdir = f"{clean(gene)}_{clean(drug)}"
+            outdir = os.path.join(root, f"{clean(gene)}_{clean(drug)}")
             os.makedirs(outdir, exist_ok=True)
 
             if args.mock:
@@ -147,7 +149,7 @@ def main():
             ))
 
     out = pd.DataFrame(rows)
-    out.to_csv("affinity.tsv", sep="\t", index=False)
+    out.to_csv(os.path.join(root, "affinity.tsv"), sep="\t", index=False)
     print(f"boltz2_pgx: {len(out)} gene-drug pairs; "
           f"model={'mock' if args.mock else 'boltz2-open'}")
 

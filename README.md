@@ -100,7 +100,7 @@ reference in [`docs/usage.md`](docs/usage.md).
 
 ```
 results/bionemo/<sample>/
-├── candidates.parquet          # prioritised variants + existing annotations
+├── candidates.tsv              # parsed candidate variants (+ .parquet if pyarrow)
 ├── prioritised.tsv             # the gate's selection (+ background.tsv, summary.json)
 ├── evo2/
 │   ├── variant_scores.tsv      # Evo 2 Δ log-likelihood, z-score, percentile

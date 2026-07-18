@@ -12,9 +12,9 @@ process ESMFOLD_FOLD {
     path pharmcat
 
     output:
-    tuple val(meta), path("structure_impact.tsv"),  emit: impact
-    path("*", type: 'dir'),                          emit: structures, optional: true
-    path "versions.yml",                             emit: versions
+    tuple val(meta), path("structure/structure_impact.tsv"), emit: impact
+    tuple val(meta), path("structure"),                      emit: structures, optional: true
+    path "versions.yml",                                     emit: versions
 
     when:
     task.ext.when == null || task.ext.when

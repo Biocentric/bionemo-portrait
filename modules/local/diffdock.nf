@@ -11,9 +11,9 @@ process DIFFDOCK_DOCK {
     tuple val(meta), path(pharmcat), path(complexes)
 
     output:
-    tuple val(meta), path("docking.tsv"), emit: docking
-    path("*", type: 'dir'),               emit: poses, optional: true
-    path "versions.yml",                  emit: versions
+    tuple val(meta), path("docking/docking.tsv"), emit: docking
+    tuple val(meta), path("docking"),             emit: poses, optional: true
+    path "versions.yml",                      emit: versions
 
     when:
     task.ext.when == null || task.ext.when
@@ -34,7 +34,8 @@ process DIFFDOCK_DOCK {
 
     stub:
     """
-    printf 'gene\\tdrug\\tdiffdock_confidence\\tpose\\n' > docking.tsv
+    mkdir -p docking
+    printf 'gene\\tdrug\\tdiffdock_confidence\\tpose\\n' > docking/docking.tsv
     touch versions.yml
     """
 }

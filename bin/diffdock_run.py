@@ -9,7 +9,8 @@ a replacement for its quantitative affinity. Off by default.
 NB: DiffDock's pinned env (torch 2.0/2.1, cu117/118) will NOT run on sm_120 — the
 container must be rebuilt on torch>=2.7 + cu128 (see containers/diffdock/).
 
-Writes: <gene>_<drug>/diffdock_rank1.sdf (+ confidence) and docking.tsv.
+Writes: docking/<gene>_<drug>/diffdock_rank1.sdf and docking/docking.tsv.
+(Reads the Boltz-2 enzyme complexes from --structure-dir, staged as pgx/.)
 `--mock` produces placeholder poses (no GPU).
 """
 import argparse
@@ -30,27 +31,31 @@ def clean(s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pharmcat", required=True)
-    ap.add_argument("--structure-dir", default=".", help="dir with <gene>_<drug>/wt_complex.pdb")
+    ap.add_argument("--structure-dir", default="pgx", help="dir with <gene>_<drug>/wt_complex.pdb")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--mock", action="store_true")
     args = ap.parse_args()
 
     if not os.path.exists(args.pharmcat) or os.path.getsize(args.pharmcat) == 0:
-        pd.DataFrame().to_csv("docking.tsv", sep="\t", index=False)
+        os.makedirs("docking", exist_ok=True)
+        pd.DataFrame().to_csv("docking/docking.tsv", sep="\t", index=False)
         sys.exit(0)
     try:
         data = json.load(open(args.pharmcat))
     except ValueError:
-        pd.DataFrame().to_csv("docking.tsv", sep="\t", index=False)
+        os.makedirs("docking", exist_ok=True)
+        pd.DataFrame().to_csv("docking/docking.tsv", sep="\t", index=False)
         sys.exit(0)
     genes = data.get("genes", {})
     ligands = dict(data.get("ligands", {}))
 
+    root = "docking"
+    os.makedirs(root, exist_ok=True)
     rows = []
     for gene, ginfo in genes.items():
         for drug in ginfo.get("drugs", []):
             smiles = ligands.get(drug)
-            outdir = f"{clean(gene)}_{clean(drug)}"
+            outdir = os.path.join(root, f"{clean(gene)}_{clean(drug)}")
             os.makedirs(outdir, exist_ok=True)
             if args.mock or not smiles:
                 key = f"{gene}:{drug}"
@@ -73,7 +78,7 @@ def main():
                 rows.append(dict(gene=gene, drug=drug, note=f"diffdock_failed:{e}",
                                  model="diffdock"))
 
-    pd.DataFrame(rows).to_csv("docking.tsv", sep="\t", index=False)
+    pd.DataFrame(rows).to_csv(os.path.join(root, "docking.tsv"), sep="\t", index=False)
     print(f"diffdock_run: {len(rows)} poses; model={'mock' if args.mock else 'diffdock'}")
 
 

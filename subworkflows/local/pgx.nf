@@ -20,9 +20,9 @@ workflow PGX {
     ch_affinity = BOLTZ2_PGX.out.affinity
 
     if (params.run_diffdock) {
-        // Blind-pose cross-check. DiffDock reads the enzyme structures from its
-        // work dir (staged by the Boltz-2 complexes) via --structure-dir '.'.
-        DIFFDOCK_DOCK(ch_pharmcat.map { meta, pc -> [ meta, pc, [] ] })
+        // Blind-pose cross-check against the Boltz-2 enzyme complexes, which are
+        // staged into the task as `pgx/` and read via --structure-dir.
+        DIFFDOCK_DOCK(ch_pharmcat.join(BOLTZ2_PGX.out.complexes))
         ch_versions = ch_versions.mix(DIFFDOCK_DOCK.out.versions)
     }
 

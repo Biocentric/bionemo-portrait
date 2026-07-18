@@ -12,9 +12,9 @@ process BOLTZ2_PGX {
     path ligands
 
     output:
-    tuple val(meta), path("affinity.tsv"), emit: affinity
-    path("*", type: 'dir'),                emit: complexes, optional: true
-    path "versions.yml",                   emit: versions
+    tuple val(meta), path("pgx/affinity.tsv"), emit: affinity
+    tuple val(meta), path("pgx"),              emit: complexes, optional: true
+    path "versions.yml",                       emit: versions
 
     when:
     task.ext.when == null || task.ext.when

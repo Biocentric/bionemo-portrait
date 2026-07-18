@@ -35,7 +35,8 @@ def main():
         df = pd.read_csv(args.impact, sep="\t")
     except Exception as e:
         sys.stderr.write(f"[colabfold] cannot read {args.impact}: {e}\n")
-        pd.DataFrame().to_csv("colabfold_impact.tsv", sep="\t", index=False)
+        os.makedirs("colabfold", exist_ok=True)
+        pd.DataFrame().to_csv("colabfold/colabfold_impact.tsv", sep="\t", index=False)
         return
 
     if "delta_plddt" in df.columns:
@@ -43,9 +44,11 @@ def main():
         df = df.sort_values("absdrop", ascending=False)
     top = df.head(args.top)
 
+    root = "colabfold"
+    os.makedirs(root, exist_ok=True)
     rows = []
     for _, v in top.iterrows():
-        tag = f"{clean(v.get('gene'))}_{clean(v.get('hgvsp'))}_cf"
+        tag = os.path.join(root, f"{clean(v.get('gene'))}_{clean(v.get('hgvsp'))}_cf")
         os.makedirs(tag, exist_ok=True)
         if args.mock:
             open(os.path.join(tag, "mut_colabfold.pdb"), "w").write(
@@ -70,7 +73,7 @@ def main():
                 rows.append(dict(gene=v.get("gene"), hgvsp=v.get("hgvsp"),
                                  note=f"colabfold_failed:{e}", model="localcolabfold", dir=tag))
 
-    pd.DataFrame(rows).to_csv("colabfold_impact.tsv", sep="\t", index=False)
+    pd.DataFrame(rows).to_csv(os.path.join(root, "colabfold_impact.tsv"), sep="\t", index=False)
     print(f"colabfold_run: escalated {len(rows)} variants; model={'mock' if args.mock else 'localcolabfold'}")
 
 

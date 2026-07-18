@@ -5,7 +5,8 @@ builder and any downstream tooling rely on them.
 
 ```
 results/bionemo/<sample>/
-├── candidates.parquet          # every parsed candidate variant + annotations
+├── candidates.tsv              # every parsed candidate variant + annotations
+├── candidates.parquet          # same, written only when pyarrow is available
 ├── prioritised.tsv             # the gate's selection fed to Evo 2
 ├── background.tsv              # common variants → per-genome neutral null
 ├── prioritisation_summary.json # selection breakdown by rule
@@ -21,6 +22,9 @@ results/bionemo/<sample>/
 ├── pgx/                        # only with --run_pgx
 │   ├── <gene>_<drug>/{wt,var}_complex.*
 │   └── affinity.tsv
+├── docking/                    # only with --run_diffdock
+│   ├── <gene>_<drug>/diffdock_rank1.sdf
+│   └── docking.tsv
 ├── consensus.tsv
 └── bionemo_report.html
 ```
@@ -56,8 +60,9 @@ WT is fetched from the AlphaFold DB; only the mutant is folded. PDBs are under
 
 **`affinity.tsv`** — per PharmCAT star-allele × drug pair: `wt_affinity`,
 `var_affinity`, `affinity_shift`, and a `binding_altered` (yes/no/not_modelled)
-flag from Boltz-2's affinity head. With `--run_diffdock`, `docking.tsv` adds
-blind-pose confidences. **Illustrative only** — this visualises an already-reported
+flag from Boltz-2's affinity head. With `--run_diffdock`, `docking/docking.tsv`
+adds blind-pose confidences (its own directory, so it cannot collide with the
+Boltz-2 `pgx/` outputs). **Illustrative only** — this visualises an already-reported
 PharmCAT/CPIC call, never independent dosing advice.
 
 ## Consensus (`consensus.tsv`)

@@ -156,6 +156,12 @@ def main():
     df = pd.read_csv(args.scores, sep="\t")
     missense = df[df["consequence"].astype(str).str.contains("missense", na=False)].copy()
 
+    # Everything is written under a single `structure/` dir so the Nextflow module
+    # can emit one unambiguous output path; published at the sample root this
+    # reproduces the documented contract: structure/<gene>_<hgvsp>/{wt,mut}.pdb
+    root = "structure"
+    os.makedirs(root, exist_ok=True)
+
     folder = None
     if not args.mock and len(missense):
         folder = ESMFold(args.chunk, args.cpu_offload)
@@ -168,7 +174,7 @@ def main():
         if not parsed:
             continue
         pos, wt_aa, mut_aa = parsed
-        outdir = f"{clean(gene)}_{clean(v.get('hgvsp'))}"
+        outdir = os.path.join(root, f"{clean(gene)}_{clean(v.get('hgvsp'))}")
         os.makedirs(outdir, exist_ok=True)
 
         note = ""
@@ -225,7 +231,7 @@ def main():
         ))
 
     out = pd.DataFrame(rows)
-    out.to_csv("structure_impact.tsv", sep="\t", index=False)
+    out.to_csv(os.path.join(root, "structure_impact.tsv"), sep="\t", index=False)
     print(f"esmfold_score: folded {len(out)} missense variants; model={version}")
 
 

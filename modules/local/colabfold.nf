@@ -11,9 +11,9 @@ process COLABFOLD_FOLD {
     tuple val(meta), path(structure_impact)
 
     output:
-    tuple val(meta), path("colabfold_impact.tsv"), emit: impact, optional: true
-    path("*", type: 'dir'),                        emit: structures, optional: true
-    path "versions.yml",                           emit: versions
+    tuple val(meta), path("colabfold/colabfold_impact.tsv"), emit: impact, optional: true
+    tuple val(meta), path("colabfold"),                      emit: structures, optional: true
+    path "versions.yml",                                     emit: versions
 
     when:
     task.ext.when == null || task.ext.when

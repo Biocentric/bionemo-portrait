@@ -88,6 +88,16 @@ Every model stage ships a deterministic, GPU-free surrogate. `--mock` (or
 for validating a config change, or for demoing the report. Mock scores are
 **not** real predictions and are labelled as such in the report.
 
+## Container image cache
+
+The pipeline does not pin the Singularity image cache into the repo. Set
+`NXF_SINGULARITY_CACHEDIR` to a shared location so pulled images are reused
+across checkouts and runs:
+
+```bash
+export NXF_SINGULARITY_CACHEDIR=/data/singularity_cache
+```
+
 ## GPU images
 
 The GPU stages need locally built `.sif` images (the NIMs don't fit 16 GB). Build
